@@ -276,15 +276,30 @@ public sealed partial class ThemeService
         };
     }
 
-    private static CatColorResource[] _CalculateGrays(ToneProfile tone) => [
-        LabColor.FromLch(tone.L1).ToCatColor("Gray1"),
-        LabColor.FromLch(tone.L2).ToCatColor("Gray2"),
-        LabColor.FromLch(tone.L3).ToCatColor("Gray3"),
-        LabColor.FromLch(tone.L4).ToCatColor("Gray4"),
-        LabColor.FromLch(tone.L5).ToCatColor("Gray5"),
-        LabColor.FromLch(tone.L6).ToCatColor("Gray6"),
-        LabColor.FromLch(tone.L7).ToCatColor("Gray7"),
-        LabColor.FromLch(tone.L8).ToCatColor("Gray8"),
+    // MD3 neutral 角色：不再跟彩色音阶共用明度，单独取一组中性 tone
+    //   浅色：on-surface-variant(30) → outline(50) → outline-variant(80) → surface-container(90/94/97)
+    //   深色：on-surface-variant(80) → outline(60) → outline-variant(30) → surface-container(17/12/8)
+    private static readonly double[] _GrayTonesLight = [0.30, 0.40, 0.50, 0.60, 0.80, 0.90, 0.94, 0.97];
+    private static readonly double[] _GrayTonesDark = [0.80, 0.70, 0.60, 0.50, 0.30, 0.17, 0.12, 0.08];
+
+    private static CatColorResource[] _CalculateGrays(ToneProfile tone)
+    {
+        var tones = tone.LBackground > 0.5 ? _GrayTonesLight : _GrayTonesDark;
+        CatColorResource[] result = [
+            LabColor.FromLch(tones[0]).ToCatColor("Gray1"),
+            LabColor.FromLch(tones[1]).ToCatColor("Gray2"),
+            LabColor.FromLch(tones[2]).ToCatColor("Gray3"),
+            LabColor.FromLch(tones[3]).ToCatColor("Gray4"),
+            LabColor.FromLch(tones[4]).ToCatColor("Gray5"),
+            LabColor.FromLch(tones[5]).ToCatColor("Gray6"),
+            LabColor.FromLch(tones[6]).ToCatColor("Gray7"),
+            LabColor.FromLch(tones[7]).ToCatColor("Gray8"),
+        ];
+        var rest = _CalculateGraysTail(tone);
+        return [.. result, .. rest];
+    }
+
+    private static CatColorResource[] _CalculateGraysTail(ToneProfile tone) => [
         LabColor.FromLch(tone.LWhite, alpha:tone.AHalfWhite).ToCatColor("HalfWhite", false),
         LabColor.FromLch(tone.LWhite, alpha:tone.ASemiWhite).ToCatColor("SemiWhite", false),
         LabColor.FromLch(tone.LWhite).ToCatColor("White", false),

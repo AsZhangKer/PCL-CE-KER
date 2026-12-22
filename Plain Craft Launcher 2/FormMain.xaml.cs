@@ -645,6 +645,10 @@ public partial class FormMain
         if (ShapeTitleSelectLine is null) return;
         RefreshTitleSelectUnderlines();
         _titleSelectIndex = index;
+        // 选中项加粗，未选中项恢复常规字重（MD3 标签的强调方式）
+        for (var i = 0; i <= 2; i++)
+            if (GetTitleSelectElements(i).Label is TextBlock block)
+                block.FontWeight = i == index ? FontWeights.SemiBold : FontWeights.Normal;
         if (index < 0)
         {
             ModAnimation.AniStart(

@@ -102,7 +102,7 @@
         </Rectangle>
         <Border x:Name="PanBack" Margin="10">
             <Border.Clip>
-                <RectangleGeometry x:Name="RectForm" RadiusX="6" RadiusY="6" />
+                <RectangleGeometry x:Name="RectForm" RadiusX="16" RadiusY="16" />
             </Border.Clip>
             <Grid x:Name="PanForm" SnapsToDevicePixels="False" UseLayoutRounding="False">
                 <Grid.RowDefinitions>
@@ -117,16 +117,16 @@
                 </Canvas>
                 <local:AnimatedBackgroundGrid Grid.Row="0" x:Name="PanTitle" Height="48"
                                               MouseLeftButtonDown="FormDragMove"
-                                              BackgroundBrush="{DynamicResource ColorBrush3}">
+                                              BackgroundBrush="{DynamicResource ColorBrush7}">
                     <!-- <Grid.Background> -->
                     <!--     <LinearGradientBrush EndPoint="1,0" StartPoint="0,0"> -->
                     <!--         <GradientStop Color="{StaticResource ColorObject4}" Offset="0"/> -->
                     <!--     </LinearGradientBrush> -->
                     <!-- </Grid.Background> -->
                     <local:MyImage x:Name="ImgTitle" IsHitTestVisible="False" Stretch="UniformToFill" IsEnabled="False" RenderOptions.BitmapScalingMode="LowQuality" />
-                    <local:MyIconButton x:Name="BtnTitleClose" HorizontalAlignment="Right" Height="28" VerticalAlignment="Center" Width="28" Margin="0,0,12,0" Theme="White" Click="BtnTitleClose_Click"
+                    <local:MyIconButton x:Name="BtnTitleClose" HorizontalAlignment="Right" Height="28" VerticalAlignment="Center" Width="28" Margin="0,0,12,0" Theme="Black" Click="BtnTitleClose_Click"
                                         SvgIcon="lucide/x" />
-                    <local:MyIconButton x:Name="BtnTitleMin" HorizontalAlignment="Right" Height="28" VerticalAlignment="Center" Width="28" Margin="0,0,44,0" Theme="White" Click="BtnTitleMin_Click"
+                    <local:MyIconButton x:Name="BtnTitleMin" HorizontalAlignment="Right" Height="28" VerticalAlignment="Center" Width="28" Margin="0,0,44,0" Theme="Black" Click="BtnTitleMin_Click"
                                        SvgIcon="lucide/minus" />
                     <Grid x:Name="PanTitleMain" HorizontalAlignment="Left" Width="{Binding ActualWidth, ElementName=PanTitle, Mode=OneWay}">
                         <Grid.ColumnDefinitions>
@@ -139,11 +139,11 @@
                                 <ColumnDefinition />
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock Grid.Column="0" x:Name="LabTitleLogo" Visibility="Collapsed" SnapsToDevicePixels="False" UseLayoutRounding="False" IsHitTestVisible="False" HorizontalAlignment="Left" Margin="18,0,0,0" Foreground="White" FontSize="17" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="0" x:Name="LabTitleLogo" Visibility="Collapsed" SnapsToDevicePixels="False" UseLayoutRounding="False" IsHitTestVisible="False" HorizontalAlignment="Left" Margin="18,0,0,0" Foreground="{DynamicResource ColorBrush1}" FontSize="17" VerticalAlignment="Center" />
                             <local:MyImage Grid.Column="0" x:Name="ImageTitleLogo" SnapsToDevicePixels="False" UseLayoutRounding="False" IsHitTestVisible="False" HorizontalAlignment="Left" Margin="7" VerticalAlignment="Center" Visibility="Collapsed" />
-                            <Border x:Name="CELogo" Grid.Column="1" SnapsToDevicePixels="False" UseLayoutRounding="False" IsHitTestVisible="False" HorizontalAlignment="Left" Margin="10,0,0,0" Background="White" CornerRadius="5" Height="18" MinWidth="20" Padding="4,0">
+                            <Border x:Name="CELogo" Grid.Column="1" SnapsToDevicePixels="False" UseLayoutRounding="False" IsHitTestVisible="False" HorizontalAlignment="Left" Margin="10,0,0,0" Background="{DynamicResource ColorBrush3}" CornerRadius="9" Height="18" MinWidth="20" Padding="4,0">
                                 <!-- 启动器标识徽标：标题栏只保留 Ker 文字 -->
-                                <TextBlock Text="Ker" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush3}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                <TextBlock Text="Ker" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrushBackground}" VerticalAlignment="Center" HorizontalAlignment="Center" />
                             </Border>
                         </Grid>
                         <!-- 顶部菜单：启动 / 下载 / 设置。标签固定为较窄宽度，右侧余下整片空白留给拖动窗口 -->
@@ -160,12 +160,12 @@
                                     MouseEnter="BtnTitleSelect_MouseEnter" MouseLeave="BtnTitleSelect_MouseLeave"
                                     WindowChrome.IsHitTestVisibleInChrome="True">
                                 <Grid>
-                                    <TextBlock x:Name="LabTitleSelectLaunch" Text="{DynamicResource Main.Tab.Launch}" Foreground="White"
+                                    <TextBlock x:Name="LabTitleSelectLaunch" Text="{DynamicResource Main.Tab.Launch}" Foreground="{DynamicResource ColorBrush1}"
                                                FontSize="13.5" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                IsHitTestVisible="False" />
                                     <!-- 未选中时的静态底线，选中项由滑动的白线覆盖 -->
                                     <Rectangle x:Name="LineTitleSelectLaunch" Height="3" Width="0" RadiusX="1.5" RadiusY="1.5"
-                                               Fill="White" Opacity="0.2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                                               Fill="{DynamicResource ColorBrush3}" Opacity="0.2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                                                IsHitTestVisible="False" />
                                 </Grid>
                             </Border>
@@ -174,11 +174,11 @@
                                     MouseEnter="BtnTitleSelect_MouseEnter" MouseLeave="BtnTitleSelect_MouseLeave"
                                     WindowChrome.IsHitTestVisibleInChrome="True">
                                 <Grid>
-                                    <TextBlock x:Name="LabTitleSelectDownload" Text="{DynamicResource Main.Tab.Download}" Foreground="White"
+                                    <TextBlock x:Name="LabTitleSelectDownload" Text="{DynamicResource Main.Tab.Download}" Foreground="{DynamicResource ColorBrush1}"
                                                FontSize="13.5" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                IsHitTestVisible="False" />
                                     <Rectangle x:Name="LineTitleSelectDownload" Height="3" Width="0" RadiusX="1.5" RadiusY="1.5"
-                                               Fill="White" Opacity="0.2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                                               Fill="{DynamicResource ColorBrush3}" Opacity="0.2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                                                IsHitTestVisible="False" />
                                 </Grid>
                             </Border>
@@ -187,30 +187,30 @@
                                     MouseEnter="BtnTitleSelect_MouseEnter" MouseLeave="BtnTitleSelect_MouseLeave"
                                     WindowChrome.IsHitTestVisibleInChrome="True">
                                 <Grid>
-                                    <TextBlock x:Name="LabTitleSelectSetup" Text="{DynamicResource Main.Tab.Settings}" Foreground="White"
+                                    <TextBlock x:Name="LabTitleSelectSetup" Text="{DynamicResource Main.Tab.Settings}" Foreground="{DynamicResource ColorBrush1}"
                                                FontSize="13.5" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                IsHitTestVisible="False" />
                                     <Rectangle x:Name="LineTitleSelectSetup" Height="3" Width="0" RadiusX="1.5" RadiusY="1.5"
-                                               Fill="White" Opacity="0.2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                                               Fill="{DynamicResource ColorBrush3}" Opacity="0.2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                                                IsHitTestVisible="False" />
                                 </Grid>
                             </Border>
                             <!-- 选中指示线：跨三列定位，坐标相对整个标签区域 -->
                             <Rectangle x:Name="ShapeTitleSelectLine" Grid.Column="0" Grid.ColumnSpan="3"
                                        Height="3" Width="0" RadiusX="1.5" RadiusY="1.5"
-                                       Fill="White" VerticalAlignment="Bottom" HorizontalAlignment="Left"
+                                       Fill="{DynamicResource ColorBrush3}" VerticalAlignment="Bottom" HorizontalAlignment="Left"
                                        IsHitTestVisible="False" Opacity="0" />
                         </Grid>
                     </Grid>
                     <Grid x:Name="PanTitleInner" Visibility="Collapsed" Margin="-16,0,0,0" Opacity="0"
                           HorizontalAlignment="Left" Width="{Binding ActualWidth, ElementName=PanTitle, Mode=OneWay}">
-                        <local:MyIconButton HorizontalAlignment="Left" Theme="White" x:Name="BtnTitleInner"
+                        <local:MyIconButton HorizontalAlignment="Left" Theme="Black" x:Name="BtnTitleInner"
                                             Margin="12,0,0,0" Height="28" Width="28" Click="BtnTitleInner_Click"
                                             LogoScale="0.87"
                                             SvgIcon="lucide/arrow-left" />
                         <TextBlock SnapsToDevicePixels="False" IsHitTestVisible="False" Name="LabTitleInner"
                                    VerticalAlignment="Center" Margin="47,1,60,0" HorizontalAlignment="Left"
-                                   Foreground="White" FontSize="15" />
+                                   Foreground="{DynamicResource ColorBrush1}" FontSize="15" />
                     </Grid>
                 </local:AnimatedBackgroundGrid>
                 <Grid x:Name="PanLeft" Grid.Row="1" HorizontalAlignment="Left" SnapsToDevicePixels="True">

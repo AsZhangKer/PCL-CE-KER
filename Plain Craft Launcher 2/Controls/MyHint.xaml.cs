@@ -123,10 +123,11 @@ public partial class MyHint
         }
 
         var s = ThemeService.CurrentTone;
-        Background = new ModBase.MyColor().FromHSL2(hue, 90, s.L7 * 100);
-        BorderBrush = new ModBase.MyColor().FromHSL2(hue, 90, s.L2 * 100);
-        LabText.Foreground = new ModBase.MyColor().FromHSL2(hue, 90, s.L2 * 100);
-        BtnClose.Foreground = new ModBase.MyColor().FromHSL2(hue, 90, s.L2 * 100);
+        // MD3 提示条：低彩度 tonal 容器 + 12dp 圆角，不再用左侧色条
+        Background = new ModBase.MyColor().FromHSL2(hue, 55, s.L7 * 100);
+        BorderBrush = new ModBase.MyColor().FromHSL2(hue, 45, s.L6 * 100);
+        LabText.Foreground = new ModBase.MyColor().FromHSL2(hue, 70, s.L2 * 100);
+        BtnClose.Foreground = new ModBase.MyColor().FromHSL2(hue, 70, s.L2 * 100);
 
         // 根据提示气泡对齐方向刷新边框
         // 此处依赖 HasBorder 的副作用进行范围检查
