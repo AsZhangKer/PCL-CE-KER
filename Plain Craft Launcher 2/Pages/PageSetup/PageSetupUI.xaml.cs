@@ -138,20 +138,6 @@ public partial class PageSetupUI
             TextLogoText.Text = Config.Preference.WindowTitleCustomText;
             CheckLogoLeft.Checked = Config.Preference.TopBarLeftAlign;
 
-            // 主页
-            try
-            {
-                ComboCustomPreset.SelectedIndex = Config.Preference.Homepage.SelectedPreset;
-            }
-            catch
-            {
-                Config.Preference.Homepage.SelectedPresetConfig.Reset();
-            }
-
-            ((MyRadioBox)FindName("RadioCustomType" + Config.Preference.Homepage.Type)).Checked = true;
-            TextCustomNet.Text = Config.Preference.Homepage.CustomUrl;
-            ModSetup.UiCustomType(Config.Preference.Homepage.Type);
-
         }
         catch (NullReferenceException ex)
         {
@@ -548,19 +534,6 @@ public partial class PageSetupUI
                 ModBase.LogLevel.Msgbox,
                 userSummary: Lang.Text("Setup.Ui.Error.OperationFailed"));
         }
-    }
-
-    // 主页
-
-    private void BtnCustomRefresh_Click(object sender, MouseButtonEventArgs e)
-    {
-        ModMain.frmLaunchRight.ForceRefresh();
-        HintService.Hint(Lang.Text("Setup.Ui.Homepage.Refresh.Success"), HintType.Success);
-    }
-
-    private void BtnCustomTutorial_Click(object sender, MouseButtonEventArgs e)
-    {
-        ModBase.OpenWebsite("https://docs.pclc.cc/ce/customization/xaml-format");
     }
 
     // 主题

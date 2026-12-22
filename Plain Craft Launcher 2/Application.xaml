@@ -40,6 +40,10 @@
             <SolidColorBrush x:Key="ColorBrush8">#eaf2fe</SolidColorBrush>
             <SolidColorBrush x:Key="ColorBrushBg0">#96c0f9</SolidColorBrush>
             <SolidColorBrush x:Key="ColorBrushBg1">#bee0eafd</SolidColorBrush>
+            <!-- 纯色副本：渐变主题下 ColorBrush* 是 LinearGradientBrush，
+                 文本框等 WPF 会强转 SolidColorBrush 的场合必须用这几个键 -->
+            <SolidColorBrush x:Key="ColorBrush1Solid">#343d4a</SolidColorBrush>
+            <SolidColorBrush x:Key="ColorBrush3Solid">#1370f3</SolidColorBrush>
             <Color x:Key="ColorObject1">#343d4a</Color>
             <Color x:Key="ColorObject2">#0b5bcb</Color>
             <Color x:Key="ColorObject3">#1370f3</Color>
@@ -310,8 +314,9 @@
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Background" Value="{DynamicResource ColorBrushHalfWhite}" />
                 <Setter Property="FontSize" Value="13" />
-                <Setter Property="SelectionBrush" Value="{DynamicResource ColorBrush3}" />
-                <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
+                <Setter Property="SelectionBrush" Value="{DynamicResource ColorBrush3Solid}" />
+                <Setter Property="Foreground" Value="{DynamicResource ColorBrush1Solid}" />
+                <Setter Property="CaretBrush" Value="{DynamicResource ColorBrush1Solid}" />
                 <Setter Property="FontFamily" Value="{DynamicResource LaunchFontFamily}" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
                 <Setter Property="SnapsToDevicePixels" Value="True" />
@@ -364,8 +369,9 @@
             <Style TargetType="PasswordBox">
                 <Setter Property="FontSize" Value="13" />
                 <Setter Property="VerticalContentAlignment" Value="Top" />
-                <Setter Property="SelectionBrush" Value="{DynamicResource ColorBrush3}" />
-                <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
+                <Setter Property="SelectionBrush" Value="{DynamicResource ColorBrush3Solid}" />
+                <Setter Property="Foreground" Value="{DynamicResource ColorBrush1Solid}" />
+                <Setter Property="CaretBrush" Value="{DynamicResource ColorBrush1Solid}" />
                 <Setter Property="Background" Value="{DynamicResource ColorBrushHalfWhite}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource ColorBrushBg0}" />
                 <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />

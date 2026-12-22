@@ -381,6 +381,9 @@ public sealed partial class ThemeService
         var args = GetCurrentThemeArgs();
         // 先铺一遍纯色：这样从渐变切回纯色时，上一次残留的渐变笔刷会被正确复位
         foreach (var c in _CalculateColors(tone, args)) c.Apply();
+        // 再复制一份纯色备用：渐变会把 ColorBrush* 换成 LinearGradientBrush，
+        // 而文本框之类控件的前景色会被 WPF 内部强转为 SolidColorBrush，必须拿纯色
+        _ApplySolidBrushCopies();
         if (!TryGetGradientHue(out var hue2)) return;
         // 同一档配色分别按两个色相计算，再合成线性渐变覆盖对应的 Brush 资源
         var bases = _ColorBases(tone, args);
@@ -392,6 +395,22 @@ public sealed partial class ThemeService
             var color2 = LabColor.FromLch(l, c, hue2, a).ToWpfColor();
             res[$"ColorBrush{_colorSuffixes[i]}"] = _CreateGradientBrush(color1, color2);
         }
+    }
+
+    /// <summary>
+    /// 把当前的纯色 <c>ColorBrush*</c> 复制一份到 <c>ColorBrush*Solid</c>。<br/>
+    /// 启用渐变主题后 <c>ColorBrush*</c> 会变成 <see cref="LinearGradientBrush"/>，但 WPF 的
+    /// IME 组合输入（<c>TextServicesDisplayAttribute.GetColor</c>）等内部代码会把文本框前景色
+    /// 直接强转为 <see cref="SolidColorBrush"/>，拿到渐变刷就抛
+    /// <see cref="InvalidCastException"/>，表现是一输入中文就弹「致命错误」。<br/>
+    /// 因此文本输入类控件统一引用 *Solid 资源，装饰性元素继续用渐变。
+    /// </summary>
+    private static void _ApplySolidBrushCopies()
+    {
+        var res = Lifecycle.CurrentApplication.Resources;
+        foreach (var suffix in _colorSuffixes)
+            if (res[$"ColorBrush{suffix}"] is SolidColorBrush solid)
+                res[$"ColorBrush{suffix}Solid"] = solid;
     }
 
     /// <summary>

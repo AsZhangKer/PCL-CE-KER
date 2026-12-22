@@ -920,12 +920,19 @@ public partial class PageLaunchRight : IRefreshable
             }, $"刷新主页 #{ModBase.GetUuid()}");
     }
 
+    /// <summary>
+    /// 主页功能开关。当前固定为 false：个性化中已移除「主页」设置项，主页始终显示为空白。<br/>
+    /// 原有的本地文件 / 联网 / 预设实现均保留，将来要恢复时把这里改成 true 即可。
+    /// </summary>
+    private const bool HomepageEnabled = false;
+
     private void RefreshReal()
     {
         var content = "";
         string url = null;
 
-        var uiCustomType = (int)Config.Preference.Homepage.Type;
+        // 无论配置文件里存的是什么来源，只要开关关闭就一律按「空白」处理
+        var uiCustomType = HomepageEnabled ? (int)Config.Preference.Homepage.Type : 0;
 
         if (uiCustomType == 1)
         {
@@ -1389,7 +1396,7 @@ public partial class PageLaunchRight : IRefreshable
     private void _EnsureHomepageLiveWatcher()
     {
         if (_homepageLiveWatcher != null) return;
-        if ((int)Config.Preference.Homepage.Type != 1) return;
+        if (!HomepageEnabled) return;
 
         try
         {
@@ -1467,7 +1474,7 @@ public partial class PageLaunchRight : IRefreshable
     private void _ApplyHomepageLivePatchesFromFile()
     {
         if (PanCustom.Children.Count == 0) return;
-        if ((int)Config.Preference.Homepage.Type != 1) return;
+        if (!HomepageEnabled) return;
 
         var file = Path.Combine(_GetHomepageLiveDirectory(), homepageLivePatchFileName);
         if (!File.Exists(file)) return;
