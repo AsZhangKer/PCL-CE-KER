@@ -39,6 +39,8 @@ public class MyCard : AnimatedBackgroundGrid
         mainBorder = new BlurBorder { CornerRadius = new CornerRadius(16d), IsHitTestVisible = false };
         Children.Insert(1, mainBorder);
         mainGrid = new Grid();
+        // 卡片本身没有背景，亚克力模式隐藏阴影后空白区域会失去命中测试；给内层 Grid 铺上透明底保证整张卡片可点
+        mainGrid.Background = Brushes.Transparent;
         Children.Add(mainGrid);
         // 设置背景色
         SetResourceReference(BackgroundBrushProperty, "ColorBrushTransparentBackground");
