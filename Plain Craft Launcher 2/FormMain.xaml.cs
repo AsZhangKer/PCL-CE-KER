@@ -442,14 +442,41 @@ public partial class FormMain
         if (hwnd == IntPtr.Zero) return false;
         if (enabled)
         {
-            if (WindowInterop.SetSystemBackdrop(hwnd, WindowInterop.SystemBackdropType.Acrylic, ThemeManager.IsDarkMode))
-                return true;
-            var tint = ThemeManager.IsDarkMode ? 0xCC16181D : 0xCCF4F1F9;
-            return WindowInterop.SetAcrylicBlurBehind(hwnd, true, tint);
+            // 材质会铺满整个窗口矩形，必须先让 DWM 把窗口做成圆角，否则四角是直角
+            var rounded = WindowInterop.SetWindowCornerPreference(hwnd, WindowInterop.WindowCornerPreference.Round);
+            var applied = WindowInterop.SetSystemBackdrop(hwnd, WindowInterop.SystemBackdropType.Acrylic, ThemeManager.IsDarkMode);
+            if (!applied)
+            {
+                var tint = ThemeManager.IsDarkMode ? 0xCC16181D : 0xCCF4F1F9;
+                applied = WindowInterop.SetAcrylicBlurBehind(hwnd, true, tint);
+            }
+            if (!applied) return false;
+
+            // 亚克力铺满到窗口边缘：不能再留 10px 的外阴影边距，否则会多出一层"窗口外的底板"
+            PanBack.Margin = new Thickness(0);
+            RectForm.RadiusX = RectForm.RadiusY = rounded ? 8d : 16d;
+            SetShadowDecorationVisibility(false);
+            return true;
         }
         WindowInterop.SetSystemBackdrop(hwnd, WindowInterop.SystemBackdropType.None, ThemeManager.IsDarkMode);
         WindowInterop.SetAcrylicBlurBehind(hwnd, false);
+        WindowInterop.SetWindowCornerPreference(hwnd, WindowInterop.WindowCornerPreference.Default);
+        // 还原外阴影边距、窗口剪裁圆角与四周的阴影装饰
+        PanBack.Margin = new Thickness(10);
+        RectForm.RadiusX = RectForm.RadiusY = 16d;
+        SetShadowDecorationVisibility(true);
         return false;
+    }
+
+    /// <summary>
+    /// 切换根 Grid 中那圈窗口外阴影装饰（矩形渐变条与四角径向渐变）的可见性。
+    /// </summary>
+    private void SetShadowDecorationVisibility(bool visible)
+    {
+        if (Content is not Panel panel) return;
+        foreach (var child in panel.Children)
+            if (child is System.Windows.Shapes.Rectangle rect)
+                rect.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // 关闭

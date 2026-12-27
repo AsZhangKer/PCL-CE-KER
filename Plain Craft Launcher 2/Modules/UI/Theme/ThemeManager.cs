@@ -54,9 +54,12 @@ public static class ThemeManager
             main.ImgBack.Visibility = Visibility.Collapsed;
             // 卡片使用的半透明表面在亚克力下再通透一些，让模糊材质透出来
             var res = System.Windows.Application.Current.Resources;
-            if (res["ColorObjectBackground"] is Color surfaceColor)
+            if (res["ColorBrushBackground"] is SolidColorBrush backgroundBrush)
+            {
+                var surfaceColor = backgroundBrush.Color;
                 res["ColorBrushTransparentBackground"] = new SolidColorBrush(
-                    Color.FromArgb(IsDarkMode ? (byte)0x66 : (byte)0xAA, surfaceColor.R, surfaceColor.G, surfaceColor.B));
+                    Color.FromArgb(IsDarkMode ? (byte)0x59 : (byte)0x99, surfaceColor.R, surfaceColor.G, surfaceColor.B));
+            }
             _acrylicApplied = true;
             return;
         }

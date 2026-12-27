@@ -97,7 +97,37 @@ public static partial class WindowInterop
     }
 
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
+
+    /// <summary>
+    /// 窗口圆角偏好（DWMWA_WINDOW_CORNER_PREFERENCE，Windows 11）。
+    /// </summary>
+    public enum WindowCornerPreference
+    {
+        Default = 0,
+        DoNotRound = 1,
+        Round = 2,
+        RoundSmall = 3
+    }
+
+    /// <summary>
+    /// 设置 DWM 窗口圆角偏好。<br/>
+    /// 系统背景材质会铺满整个窗口矩形，不开启圆角时四角会是直角，透出材质。
+    /// </summary>
+    public static bool SetWindowCornerPreference(IntPtr hWnd, WindowCornerPreference preference)
+    {
+        if (hWnd == IntPtr.Zero) return false;
+        try
+        {
+            var value = (int)preference;
+            return DwmSetWindowAttribute(hWnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref value, sizeof(int)) == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 
     [LibraryImport("dwmapi.dll")]
     private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
