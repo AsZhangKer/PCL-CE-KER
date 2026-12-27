@@ -73,8 +73,12 @@ public partial class FormMain
         Opacity = 0d;
         try
         {
-            Height = States.UI.WindowHeight;
-            Width = States.UI.WindowWidth;
+            // 存档里的窗口尺寸始终按"普通模式"记录（含四周 10px 外阴影边距）。
+            // 亚克力模式下材质铺满整个窗口、没有这 10px 边距，窗口因此比存档值小 20，内容区大小保持一致。
+            _acrylicLayout = Config.Preference.Background.AcrylicEnabled;
+            var margin = _acrylicLayout ? 20d : 0d;
+            Height = Math.Max(MinHeight, States.UI.WindowHeight - margin);
+            Width = Math.Max(MinWidth, States.UI.WindowWidth - margin);
         }
         catch (Exception ex) // 修复 #2019
         {
@@ -425,9 +429,9 @@ public partial class FormMain
             LogWrapper.Error("DWM 窗口框架应用失败: " + ex.Message);
         }
 
-        // 透明亚克力材质需要窗口句柄就绪后才能应用
+        // 透明亚克力材质需要窗口句柄就绪后才能应用（启动时尺寸已按内容尺寸算好，不再二次缩放）
         if (Config.Preference.Background.AcrylicEnabled)
-            ApplyAcrylicBackdrop(true);
+            ApplyAcrylicBackdrop(true, false);
     }
 
     /// <summary>
@@ -436,7 +440,14 @@ public partial class FormMain
     /// SetWindowCompositionAttribute 的亚克力模糊。<br/>
     /// </summary>
     /// <returns>是否真正启用了材质（取消时恒为 false）。</returns>
-    public bool ApplyAcrylicBackdrop(bool enabled)
+    /// <summary>
+    /// 当前是否处于亚克力布局（无外阴影边距、内容铺满整个窗口）。
+    /// </summary>
+    private bool _acrylicLayout;
+
+    public bool ApplyAcrylicBackdrop(bool enabled) => ApplyAcrylicBackdrop(enabled, true);
+
+    private bool ApplyAcrylicBackdrop(bool enabled, bool resizeWindow)
     {
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero) return false;
@@ -451,21 +462,35 @@ public partial class FormMain
                 applied = WindowInterop.SetAcrylicBlurBehind(hwnd, true, tint);
             }
             if (!applied) return false;
-
-            // 亚克力铺满到窗口边缘：不能再留 10px 的外阴影边距，否则会多出一层"窗口外的底板"
-            PanBack.Margin = new Thickness(0);
-            RectForm.RadiusX = RectForm.RadiusY = rounded ? 8d : 16d;
-            SetShadowDecorationVisibility(false);
+            SetAcrylicLayout(true, resizeWindow, rounded);
             return true;
         }
         WindowInterop.SetSystemBackdrop(hwnd, WindowInterop.SystemBackdropType.None, ThemeManager.IsDarkMode);
         WindowInterop.SetAcrylicBlurBehind(hwnd, false);
         WindowInterop.SetWindowCornerPreference(hwnd, WindowInterop.WindowCornerPreference.Default);
-        // 还原外阴影边距、窗口剪裁圆角与四周的阴影装饰
-        PanBack.Margin = new Thickness(10);
-        RectForm.RadiusX = RectForm.RadiusY = 16d;
-        SetShadowDecorationVisibility(true);
+        SetAcrylicLayout(false, resizeWindow, false);
         return false;
+    }
+
+    /// <summary>
+    /// 切换亚克力布局：开启时去掉四周 10px 外阴影边距（材质铺满整个窗口），关闭时还原。<br/>
+    /// 窗口尺寸同步补偿 ±20，保证内容区大小不变（否则内容会向四周各涨出 10px）。
+    /// </summary>
+    private void SetAcrylicLayout(bool on, bool resizeWindow, bool dwmRounded)
+    {
+        if (_acrylicLayout == on) return;
+        _acrylicLayout = on;
+        if (resizeWindow && WindowState == WindowState.Normal)
+        {
+            var delta = on ? -20d : 20d;
+            Left += on ? 10d : -10d;
+            Top += on ? 10d : -10d;
+            Width = Math.Max(MinWidth, Width + delta);
+            Height = Math.Max(MinHeight, Height + delta);
+        }
+        PanBack.Margin = new Thickness(on ? 0d : 10d);
+        RectForm.RadiusX = RectForm.RadiusY = on ? (dwmRounded ? 8d : 16d) : 16d;
+        SetShadowDecorationVisibility(!on);
     }
 
     /// <summary>
@@ -625,8 +650,10 @@ public partial class FormMain
     {
         if (isSizeSaveable)
         {
-            States.UI.WindowHeight = Height;
-            States.UI.WindowWidth = Width;
+            // 存档尺寸固定按"普通模式"（含四周 10px 外阴影边距）记录，切换材质时窗口尺寸来回一致
+            var margin = _acrylicLayout ? 20d : 0d;
+            States.UI.WindowHeight = Height + margin;
+            States.UI.WindowWidth = Width + margin;
         }
 
         if (PanBack is not null)
