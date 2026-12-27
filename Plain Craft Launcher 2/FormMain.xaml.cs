@@ -424,6 +424,32 @@ public partial class FormMain
         {
             LogWrapper.Error("DWM 窗口框架应用失败: " + ex.Message);
         }
+
+        // 透明亚克力材质需要窗口句柄就绪后才能应用
+        if (Config.Preference.Background.AcrylicEnabled)
+            ApplyAcrylicBackdrop(true);
+    }
+
+    /// <summary>
+    /// 应用或取消 Windows 亚克力背景材质。<br/>
+    /// Windows 11 22H2+ 用系统背景（DWMWA_SYSTEMBACKDROP_TYPE），更早的系统退回
+    /// SetWindowCompositionAttribute 的亚克力模糊。<br/>
+    /// </summary>
+    /// <returns>是否真正启用了材质（取消时恒为 false）。</returns>
+    public bool ApplyAcrylicBackdrop(bool enabled)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return false;
+        if (enabled)
+        {
+            if (WindowInterop.SetSystemBackdrop(hwnd, WindowInterop.SystemBackdropType.Acrylic, ThemeManager.IsDarkMode))
+                return true;
+            var tint = ThemeManager.IsDarkMode ? 0xCC16181D : 0xCCF4F1F9;
+            return WindowInterop.SetAcrylicBlurBehind(hwnd, true, tint);
+        }
+        WindowInterop.SetSystemBackdrop(hwnd, WindowInterop.SystemBackdropType.None, ThemeManager.IsDarkMode);
+        WindowInterop.SetAcrylicBlurBehind(hwnd, false);
+        return false;
     }
 
     // 关闭

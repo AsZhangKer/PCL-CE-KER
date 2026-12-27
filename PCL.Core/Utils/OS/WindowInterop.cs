@@ -83,6 +83,108 @@ public static partial class WindowInterop
     public static void ExtendFrameIntoClientArea(IntPtr hWnd, int margin)
         => ExtendFrameIntoClientArea(hWnd, margin, margin, margin, margin);
 
+    // ---- Windows 11 系统背景材质 ----
+
+    /// <summary>
+    /// DWM 系统背景材质（DWMWA_SYSTEMBACKDROP_TYPE，Windows 11 22621 及以上）。
+    /// </summary>
+    public enum SystemBackdropType
+    {
+        None = 1,
+        Mica = 2,
+        Acrylic = 3,
+        Tabbed = 4
+    }
+
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    /// <summary>
+    /// 设置窗口的系统背景材质（Mica / Acrylic 等）。<br/>
+    /// 仅 Windows 11 build 22621 及以上有效，系统不支持时返回 false。
+    /// </summary>
+    public static bool SetSystemBackdrop(IntPtr hWnd, SystemBackdropType type, bool darkMode)
+    {
+        if (hWnd == IntPtr.Zero) return false;
+        try
+        {
+            // 明暗标记决定系统材质的色调
+            var dark = darkMode ? 1 : 0;
+            DwmSetWindowAttribute(hWnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+            if (Environment.OSVersion.Version.Build < 22621) return false;
+            var value = (int)type;
+            return DwmSetWindowAttribute(hWnd, DWMWA_SYSTEMBACKDROP_TYPE, ref value, sizeof(int)) == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    // ---- Windows 10 亚克力（SetWindowCompositionAttribute）----
+
+    private const int WCA_ACCENT_POLICY = 19;
+    private const int ACCENT_ENABLE_ACRYLICBLURBEHIND = 4;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AccentPolicy
+    {
+        public int AccentState;
+        public int AccentFlags;
+        public uint GradientColor;
+        public int AnimationId;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowCompositionAttributeData
+    {
+        public int Attribute;
+        public IntPtr Data;
+        public int SizeOfData;
+    }
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    private static partial int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
+
+    /// <summary>
+    /// Windows 10 1803+ 的亚克力模糊。用于系统没有 DWMWA_SYSTEMBACKDROP_TYPE 时的回退。<br/>
+    /// </summary>
+    /// <param name="tint">0xAARRGGBB 色调（alpha 决定不透明度）。</param>
+    public static bool SetAcrylicBlurBehind(IntPtr hWnd, bool enabled, uint tint = 0)
+    {
+        if (hWnd == IntPtr.Zero) return false;
+        var accent = new AccentPolicy
+        {
+            AccentState = enabled ? ACCENT_ENABLE_ACRYLICBLURBEHIND : 0,
+            AccentFlags = 2,
+            GradientColor = enabled ? tint : 0
+        };
+        var size = Marshal.SizeOf<AccentPolicy>();
+        var ptr = Marshal.AllocHGlobal(size);
+        try
+        {
+            Marshal.StructureToPtr(accent, ptr, false);
+            var data = new WindowCompositionAttributeData
+            {
+                Attribute = WCA_ACCENT_POLICY,
+                Data = ptr,
+                SizeOfData = size
+            };
+            return SetWindowCompositionAttribute(hWnd, ref data) != 0;
+        }
+        catch
+        {
+            return false;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(ptr);
+        }
+    }
+
     /// <summary>
     /// 获取 Win32 窗口矩形定义
     /// </summary>

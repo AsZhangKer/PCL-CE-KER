@@ -41,6 +41,8 @@ public class ModSetup
             e => UiLauncherTheme((int)e.Value!)));
         Config.Preference.Background.BackgroundColorfulConfig.Observe(new ConfigObserver(ConfigEvent.Changed,
             e => UiBackgroundColorful((bool)e.Value!)));
+        Config.Preference.Background.AcrylicEnabledConfig.Observe(new ConfigObserver(ConfigEvent.Changed,
+            e => UiBackgroundAcrylic((bool)e.Value!)));
         Config.Preference.LockWindowSizeConfig.Observe(new ConfigObserver(ConfigEvent.Changed,
             e => UiLockWindowSize((bool)e.Value!)));
 
@@ -218,6 +220,11 @@ public class ModSetup
     }
 
     public static void UiBackgroundColorful(bool value)
+    {
+        ThemeManager.ThemeRefresh();
+    }
+
+    public static void UiBackgroundAcrylic(bool value)
     {
         ThemeManager.ThemeRefresh();
     }

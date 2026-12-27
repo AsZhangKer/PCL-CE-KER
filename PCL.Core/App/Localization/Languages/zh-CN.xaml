@@ -2994,6 +2994,8 @@
     <sys:String x:Key="Setup.Ui.Background.Clear.Success">背景内容已清空！</sys:String>
     <sys:String x:Key="Setup.Ui.Background.Cleared">背景内容已清除！</sys:String>
     <sys:String x:Key="Setup.Ui.Background.ColorOverlay">叠加彩色背景</sys:String>
+    <sys:String x:Key="Setup.Ui.Background.Acrylic">透明亚克力材质</sys:String>
+    <sys:String x:Key="Setup.Ui.Background.Acrylic.ToolTip">把窗口背景换成 Windows 的系统亚克力模糊，可以透出桌面和后方窗口。&#xA;开启后会隐藏自定义背景图片与视频；需要 Windows 11 22H2 及以上，旧系统会退回 Windows 10 的亚克力模糊。</sys:String>
     <sys:String x:Key="Setup.Ui.Background.ContentAdapt">内容自适应方式</sys:String>
     <sys:String x:Key="Setup.Ui.Background.ImageLoadFailed">图片加载失败，尝试将文件作为视频播放：{0}</sys:String>
     <sys:String x:Key="Setup.Ui.Background.NoAvailableContent">未检测到可用背景内容！</sys:String>

@@ -267,6 +267,11 @@ public static partial class Config
             [ConfigItem<bool>("UiBackgroundColorful", true, ConfigSource.Local)] public partial bool BackgroundColorful { get; set; }
 
             /// <summary>
+            /// 透明亚克力材质：窗口背景改用 Windows 系统亚克力模糊，透出桌面与后方窗口。
+            /// </summary>
+            [ConfigItem<bool>("UiBackgroundAcrylic", true, ConfigSource.Local)] public partial bool AcrylicEnabled { get; set; }
+
+            /// <summary>
             /// 透明度。
             /// </summary>
             [ConfigItem<int>("UiBackgroundOpacity", 1000, ConfigSource.Local)] public partial int WallpaperOpacity { get; set; }

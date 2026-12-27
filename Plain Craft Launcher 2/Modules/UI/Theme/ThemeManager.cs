@@ -38,9 +38,40 @@ public static class ThemeManager
         });
     }
     
+    private static bool _acrylicApplied;
+
     // 主页面背景
     private static void RefreshBackground()
     {
+        var main = ModMain.frmMain;
+        if (main is null) return;
+
+        // 透明亚克力材质：窗口内容保持透明，让系统材质从下方透出
+        if (Config.Preference.Background.AcrylicEnabled && main.ApplyAcrylicBackdrop(true))
+        {
+            main.PanForm.Background = Brushes.Transparent;
+            main.PanTitle.BackgroundBrush = Brushes.Transparent;
+            main.ImgBack.Visibility = Visibility.Collapsed;
+            // 卡片使用的半透明表面在亚克力下再通透一些，让模糊材质透出来
+            var res = System.Windows.Application.Current.Resources;
+            if (res["ColorObjectBackground"] is Color surfaceColor)
+                res["ColorBrushTransparentBackground"] = new SolidColorBrush(
+                    Color.FromArgb(IsDarkMode ? (byte)0x66 : (byte)0xAA, surfaceColor.R, surfaceColor.G, surfaceColor.B));
+            _acrylicApplied = true;
+            return;
+        }
+
+        // 从亚克力切回普通背景：恢复背景图与顶栏底色
+        if (_acrylicApplied)
+        {
+            _acrylicApplied = false;
+            main.ApplyAcrylicBackdrop(false);
+            main.ImgBack.Visibility = Visibility.Visible;
+            main.PanTitle.SetResourceReference(AnimatedBackgroundGrid.BackgroundBrushProperty, "ColorBrush7");
+            // 还原被亚克力覆盖的半透明表面色
+            ThemeService.ApplyColorResources();
+        }
+
         if (Config.Preference.Background.BackgroundColorful)
         {
             var brush = new LinearGradientBrush

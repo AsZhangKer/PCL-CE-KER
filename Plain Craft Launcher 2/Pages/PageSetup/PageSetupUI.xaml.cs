@@ -121,6 +121,7 @@ public partial class PageSetupUI
             SliderBackgroundBlur.Value = Config.Preference.Background.WallpaperBlurRadius;
             ComboBackgroundSuit.SelectedIndex = Config.Preference.Background.WallpaperSuitMode;
             CheckBackgroundColorful.Checked = Config.Preference.Background.BackgroundColorful;
+            CheckBackgroundAcrylic.Checked = Config.Preference.Background.AcrylicEnabled;
             var autoPauseVideo = Config.Preference.Background.AutoPauseVideo;
             CheckAutoPauseVideo.Checked = autoPauseVideo;
             if (ModVideoBack.IsGaming)

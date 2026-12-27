@@ -282,6 +282,9 @@
                                       ToolTip="{DynamicResource Setup.Ui.Background.PauseVideo.ToolTip}" IsEnabled="True" />
                     <local:MyCheckBox Text="{DynamicResource Setup.Ui.Background.ColorOverlay}" Margin="-1,0,0,8" Height="22" x:Name="CheckBackgroundColorful"
                                       Tag="UiBackgroundColorful" Change="CheckBoxChange" />
+                    <local:MyCheckBox Text="{DynamicResource Setup.Ui.Background.Acrylic}" Margin="-1,0,0,8" Height="22" x:Name="CheckBackgroundAcrylic"
+                                      Tag="UiBackgroundAcrylic" Change="CheckBoxChange"
+                                      ToolTip="{DynamicResource Setup.Ui.Background.Acrylic.ToolTip}" />
                     <Grid Height="35" Margin="0,2,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
