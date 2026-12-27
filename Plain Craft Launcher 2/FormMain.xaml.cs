@@ -75,10 +75,12 @@ public partial class FormMain
         {
             // 存档里的窗口尺寸始终按"普通模式"记录（含四周 10px 外阴影边距）。
             // 亚克力模式下材质铺满整个窗口、没有这 10px 边距，窗口因此比存档值小 20，内容区大小保持一致。
-            _acrylicLayout = Config.Preference.Background.AcrylicEnabled;
-            var margin = _acrylicLayout ? 20d : 0d;
+            var acrylic = Config.Preference.Background.AcrylicEnabled;
+            var margin = acrylic ? 20d : 0d;
             Height = Math.Max(MinHeight, States.UI.WindowHeight - margin);
             Width = Math.Max(MinWidth, States.UI.WindowWidth - margin);
+            // 立即套用布局（去掉或保留四周 10px 边距、隐藏或恢复外阴影），材质本身等句柄就绪后再上
+            SetAcrylicLayout(acrylic, false, true);
         }
         catch (Exception ex) // 修复 #2019
         {
@@ -154,6 +156,8 @@ public partial class FormMain
         // 加载窗口
 
         ThemeManager.ThemeRefresh();
+        // WPF 首次呈现窗口时会把 SetWindowCompositionAttribute 设置的亚克力重置掉，必须在 Loaded 之后再套一次
+        RefreshAcrylicMaterial();
         ModSetup.ApplyAll();
         Lifecycle.CurrentApplication.Resources["BlurSamplingRate"] = Config.Preference.Blur.SamplingRate * 0.01d;
         Lifecycle.CurrentApplication.Resources["BlurType"] = Config.Preference.Blur.KernelType;
@@ -447,6 +451,40 @@ public partial class FormMain
 
     public bool ApplyAcrylicBackdrop(bool enabled) => ApplyAcrylicBackdrop(enabled, true);
 
+    /// <summary>
+    /// 亚克力开启时重新套用材质（窗口显示后、尺寸变化、重新激活时 WPF 都会重置 accent）。
+    /// </summary>
+    private void RefreshAcrylicMaterial()
+    {
+        if (_acrylicLayout && Config.Preference.Background.AcrylicEnabled)
+            ApplyAcrylicBackdrop(true, false);
+    }
+
+    private System.Windows.Threading.DispatcherTimer? _acrylicReapplyTimer;
+
+    /// <summary>
+    /// 延迟重套亚克力：WPF 在尺寸变化/渲染后会把 accent 重置掉，
+    /// 必须等这一轮渲染结束（约 80ms）再调用，否则还是会被覆盖回不透明。
+    /// </summary>
+    private void ScheduleAcrylicReapply()
+    {
+        if (!_acrylicLayout || !Config.Preference.Background.AcrylicEnabled) return;
+        if (_acrylicReapplyTimer is null)
+        {
+            _acrylicReapplyTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(80)
+            };
+            _acrylicReapplyTimer.Tick += (_, _) =>
+            {
+                _acrylicReapplyTimer?.Stop();
+                RefreshAcrylicMaterial();
+            };
+        }
+        _acrylicReapplyTimer.Stop();
+        _acrylicReapplyTimer.Start();
+    }
+
     private bool ApplyAcrylicBackdrop(bool enabled, bool resizeWindow)
     {
         var hwnd = new WindowInteropHelper(this).Handle;
@@ -455,14 +493,19 @@ public partial class FormMain
         {
             // 材质会铺满整个窗口矩形，必须先让 DWM 把窗口做成圆角，否则四角是直角
             var rounded = WindowInterop.SetWindowCornerPreference(hwnd, WindowInterop.WindowCornerPreference.Round);
-            var applied = WindowInterop.SetSystemBackdrop(hwnd, WindowInterop.SystemBackdropType.Acrylic, ThemeManager.IsDarkMode);
+            // 用 SetWindowCompositionAttribute 的亚克力：tint 的 alpha 能自己控制透明度。
+            // 系统的 DWMWA_SYSTEMBACKDROP_TYPE 在浅色模式下几乎不透明（一片灰白），达不到通透效果。
+            var tint = ThemeManager.IsDarkMode ? 0x4D16181Du : 0x33FBF7FFu;
+            var applied = WindowInterop.SetAcrylicBlurBehind(hwnd, true, tint);
+            if (!applied)
+                applied = WindowInterop.SetSystemBackdrop(hwnd, WindowInterop.SystemBackdropType.Acrylic, ThemeManager.IsDarkMode);
             if (!applied)
             {
-                var tint = ThemeManager.IsDarkMode ? 0xCC16181D : 0xCCF4F1F9;
-                applied = WindowInterop.SetAcrylicBlurBehind(hwnd, true, tint);
+                SetAcrylicLayout(false, resizeWindow, false);
+                return false;
             }
-            if (!applied) return false;
             SetAcrylicLayout(true, resizeWindow, rounded);
+            RectForm.RadiusX = RectForm.RadiusY = rounded ? 8d : 16d;
             return true;
         }
         WindowInterop.SetSystemBackdrop(hwnd, WindowInterop.SystemBackdropType.None, ThemeManager.IsDarkMode);
@@ -648,6 +691,8 @@ public partial class FormMain
 
     private void FormMain_SizeChanged(object? sender = null, EventArgs? e = null)
     {
+        // WPF 在窗口尺寸变化后会重置 composition accent，延迟到这一轮渲染结束再重新套用
+        ScheduleAcrylicReapply();
         if (isSizeSaveable)
         {
             // 存档尺寸固定按"普通模式"（含四周 10px 外阴影边距）记录，切换材质时窗口尺寸来回一致
@@ -933,6 +978,7 @@ public partial class FormMain
     {
         try
         {
+            ScheduleAcrylicReapply();
             if (Config.Download.Comp.ReadClipboard)
                 ModComp.CompClipboard.GetClipboardResource();
             if (pageCurrent == PageType.InstanceSetup && PageCurrentSub == PageSubType.VersionMod)

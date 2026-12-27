@@ -187,17 +187,17 @@ public static partial class Config
             /// <summary>
             /// 配色主题模式。
             /// </summary>
-            [ConfigItem<ColorMode>("UiDarkMode", ColorMode.System)] public partial ColorMode ColorMode { get; set; }
+            [ConfigItem<ColorMode>("UiDarkMode", ColorMode.Light)] public partial ColorMode ColorMode { get; set; }
 
             /// <summary>
             /// 暗色配色主题。
             /// </summary>
-            [ConfigItem<ColorTheme>("UiDarkColor", ColorTheme.CatBlue)] public partial ColorTheme DarkColor { get; set; }
+            [ConfigItem<ColorTheme>("UiDarkColor", ColorTheme.Custom)] public partial ColorTheme DarkColor { get; set; }
 
             /// <summary>
             /// 亮色配色主题。
             /// </summary>
-            [ConfigItem<ColorTheme>("UiLightColor", ColorTheme.CatBlue)] public partial ColorTheme LightColor { get; set; }
+            [ConfigItem<ColorTheme>("UiLightColor", ColorTheme.Custom)] public partial ColorTheme LightColor { get; set; }
 
             /// <summary>
             /// 窗口透明度。
@@ -207,7 +207,7 @@ public static partial class Config
             /// <summary>
             /// 自定义主题色 (十六进制，如 #00BFFF 或 00BFFF)。
             /// </summary>
-            [ConfigItem<string>("UiCustomThemeColor", "#00BFFF", ConfigSource.Local)] public partial string CustomColor { get; set; }
+            [ConfigItem<string>("UiCustomThemeColor", "#8D0766", ConfigSource.Local)] public partial string CustomColor { get; set; }
 
             /// <summary>
             /// 自定义主题渐变终点色（十六进制）。为空表示不使用渐变，材质回退为纯色。
@@ -264,7 +264,7 @@ public static partial class Config
             /// <summary>
             /// 彩色底部填充。
             /// </summary>
-            [ConfigItem<bool>("UiBackgroundColorful", true, ConfigSource.Local)] public partial bool BackgroundColorful { get; set; }
+            [ConfigItem<bool>("UiBackgroundColorful", false, ConfigSource.Local)] public partial bool BackgroundColorful { get; set; }
 
             /// <summary>
             /// 透明亚克力材质：窗口背景改用 Windows 系统亚克力模糊，透出桌面与后方窗口。
