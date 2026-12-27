@@ -132,6 +132,13 @@ public static partial class WindowInterop
     [LibraryImport("dwmapi.dll")]
     private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
+    public static void SetWindowTransitionsDisabled(IntPtr hwnd, bool disabled)
+    {
+        const int transitionsForcedDisabledAttribute = 3;
+        var value = disabled ? 1 : 0;
+        DwmSetWindowAttribute(hwnd, transitionsForcedDisabledAttribute, ref value, sizeof(int));
+    }
+
     /// <summary>
     /// 设置窗口的系统背景材质（Mica / Acrylic 等）。<br/>
     /// 仅 Windows 11 build 22621 及以上有效，系统不支持时返回 false。
@@ -157,6 +164,7 @@ public static partial class WindowInterop
     // ---- Windows 10 亚克力（SetWindowCompositionAttribute）----
 
     private const int WCA_ACCENT_POLICY = 19;
+    private const int ACCENT_ENABLE_BLURBEHIND = 3;
     private const int ACCENT_ENABLE_ACRYLICBLURBEHIND = 4;
 
     [StructLayout(LayoutKind.Sequential)]
@@ -173,24 +181,26 @@ public static partial class WindowInterop
     {
         public int Attribute;
         public IntPtr Data;
-        public int SizeOfData;
+        public nuint SizeOfData;
     }
 
     [LibraryImport("user32.dll", SetLastError = true)]
     private static partial int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
 
-    /// <summary>
-    /// Windows 10 1803+ 的亚克力模糊。用于系统没有 DWMWA_SYSTEMBACKDROP_TYPE 时的回退。<br/>
-    /// </summary>
-    /// <param name="tint">0xAARRGGBB 色调（alpha 决定不透明度）。</param>
-    public static bool SetAcrylicBlurBehind(IntPtr hWnd, bool enabled, uint tint = 0)
+    /// <summary>原生磨砂底材；着色在 WPF 中完成，避免系统亚克力叠加乳白色罩层。</summary>
+    public static bool TrySetGlassBlur(IntPtr hwnd, bool enabled) => enabled
+        ? TrySetAccent(hwnd, ACCENT_ENABLE_BLURBEHIND, 0, 0)
+          || TrySetAccent(hwnd, ACCENT_ENABLE_ACRYLICBLURBEHIND, 2, 0x08FFFFFFu)
+        : TrySetAccent(hwnd, 0, 0, 0);
+
+    private static bool TrySetAccent(IntPtr hWnd, int state, int flags, uint tint)
     {
-        if (hWnd == IntPtr.Zero) return false;
+        if (hWnd == IntPtr.Zero || !OperatingSystem.IsWindowsVersionAtLeast(10)) return false;
         var accent = new AccentPolicy
         {
-            AccentState = enabled ? ACCENT_ENABLE_ACRYLICBLURBEHIND : 0,
-            AccentFlags = 2,
-            GradientColor = enabled ? tint : 0
+            AccentState = state,
+            AccentFlags = flags,
+            GradientColor = tint
         };
         var size = Marshal.SizeOf<AccentPolicy>();
         var ptr = Marshal.AllocHGlobal(size);
@@ -201,7 +211,7 @@ public static partial class WindowInterop
             {
                 Attribute = WCA_ACCENT_POLICY,
                 Data = ptr,
-                SizeOfData = size
+                SizeOfData = (nuint)size
             };
             return SetWindowCompositionAttribute(hWnd, ref data) != 0;
         }

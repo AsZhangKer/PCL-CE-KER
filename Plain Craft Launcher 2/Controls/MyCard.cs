@@ -34,6 +34,7 @@ public class MyCard : AnimatedBackgroundGrid
             Opacity = dropShadowIdleOpacity, CornerRadius = new CornerRadius(16d)
         };
         MainChrome.SetResourceReference(MyDropShadow.ColorProperty, "ColorObject1");
+        MainChrome.SetResourceReference(VisibilityProperty, "CardShadowVisibility");
         Children.Insert(0, MainChrome);
         mainBorder = new BlurBorder { CornerRadius = new CornerRadius(16d), IsHitTestVisible = false };
         Children.Insert(1, mainBorder);

@@ -80,6 +80,7 @@
             <SolidColorBrush x:Key="ColorBrushTransparent" Color="#00ffffff" />
             <SolidColorBrush x:Key="ColorBrushSemiTransparent">#01eaf2fe</SolidColorBrush>
             <SolidColorBrush x:Key="ColorBrushTransparentBackground" Color="#d2fbfbfb" />
+            <Visibility x:Key="CardShadowVisibility">Visible</Visibility>
             <SolidColorBrush x:Key="ColorBrushBackground">#fbfbfb</SolidColorBrush>
             <SolidColorBrush x:Key="ColorBrushToolTip">#e5ffffff</SolidColorBrush>
             <SolidColorBrush x:Key="ColorBrushMemory">#000000</SolidColorBrush>

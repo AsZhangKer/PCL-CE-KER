@@ -211,7 +211,7 @@ public class ModSetup
     // 启动器
     public static void UiLauncherTransparent(int value)
     {
-        ModMain.frmMain.Opacity = value / 1000d + 0.4d;
+        ModMain.frmMain.RefreshWindowOpacity();
     }
 
     public static void UiLauncherTheme(int value)

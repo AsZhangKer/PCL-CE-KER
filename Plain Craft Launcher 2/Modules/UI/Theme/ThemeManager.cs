@@ -41,38 +41,38 @@ public static class ThemeManager
     private static bool _acrylicApplied;
 
     // 主页面背景
-    private static void RefreshBackground()
+    internal static void RefreshBackground()
     {
         var main = ModMain.frmMain;
         if (main is null) return;
 
         // 透明亚克力材质：窗口内容保持透明，让系统材质从下方透出
-        if (Config.Preference.Background.AcrylicEnabled && main.ApplyAcrylicBackdrop(true))
+        if (main.ApplyAcrylicBackdrop(Config.Preference.Background.AcrylicEnabled))
         {
-            main.PanForm.Background = Brushes.Transparent;
-            main.PanTitle.BackgroundBrush = Brushes.Transparent;
             main.ImgBack.Visibility = Visibility.Collapsed;
-            // 卡片使用的半透明表面在亚克力下再通透一些，让模糊材质透出来
-            var res = System.Windows.Application.Current.Resources;
-            if (res["ColorBrushBackground"] is SolidColorBrush backgroundBrush)
+            // 主体保持通透；给文字集中的区域一层轻薄的衬底，避免浅色主题在深色桌面上看不清。
+            if (AppResources["ColorBrushBackground"] is SolidColorBrush backgroundBrush)
             {
-                var surfaceColor = backgroundBrush.Color;
-                res["ColorBrushTransparentBackground"] = new SolidColorBrush(
-                    Color.FromArgb(IsDarkMode ? (byte)0x59 : (byte)0x99, surfaceColor.R, surfaceColor.G, surfaceColor.B));
+                var surface = backgroundBrush.Color;
+                SetTintIfChanged(main.PanForm, surface, IsDarkMode ? (byte)0x36 : (byte)0x30);
+                SetTintIfChanged(main.PanTitle, surface, IsDarkMode ? (byte)0x30 : (byte)0x67);
+                var card = CreateTint(surface, IsDarkMode ? (byte)0x38 : (byte)0x70);
+                if (AppResources["ColorBrushTransparentBackground"] is not SolidColorBrush current || current.Color != card.Color)
+                    AppResources["ColorBrushTransparentBackground"] = card;
             }
+            if (!_acrylicApplied)
+                AppResources["CardShadowVisibility"] = Visibility.Hidden;
             _acrylicApplied = true;
             return;
         }
 
-        // 从亚克力切回普通背景：恢复背景图与顶栏底色
         if (_acrylicApplied)
         {
             _acrylicApplied = false;
-            main.ApplyAcrylicBackdrop(false);
+            AppResources["CardShadowVisibility"] = Visibility.Visible;
             main.ImgBack.Visibility = Visibility.Visible;
-            main.PanTitle.SetResourceReference(AnimatedBackgroundGrid.BackgroundBrushProperty, "ColorBrush7");
-            // 还原被亚克力覆盖的半透明表面色
-            ThemeService.ApplyColorResources();
+            main.PanTitle.SetResourceReference(Panel.BackgroundProperty, "ColorBrush7");
+            ThemeService.ApplyGrayResources();
         }
 
         if (Config.Preference.Background.BackgroundColorful)
@@ -102,6 +102,21 @@ public static class ThemeManager
         }
 
         ModMain.frmMain.PanForm.Background.Freeze();
+    }
+
+    private static void SetTintIfChanged(Panel panel, Color surface, byte alpha)
+    {
+        surface.A = alpha;
+        if (panel.Background is not SolidColorBrush current || current.Color != surface)
+            panel.Background = CreateTint(surface, alpha);
+    }
+
+    private static SolidColorBrush CreateTint(Color surface, byte alpha)
+    {
+        surface.A = alpha;
+        var brush = new SolidColorBrush(surface);
+        brush.Freeze();
+        return brush;
     }
 
     // 通用ContextMenu主题刷新

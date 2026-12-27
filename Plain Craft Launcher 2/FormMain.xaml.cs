@@ -70,17 +70,11 @@ public partial class FormMain
         HintWrapper.OnShow += HintService.HintWrapper_OnShow;
         // 加载 UI
         InitializeComponent();
-        Opacity = 0d;
         try
         {
-            // 存档里的窗口尺寸始终按"普通模式"记录（含四周 10px 外阴影边距）。
-            // 亚克力模式下材质铺满整个窗口、没有这 10px 边距，窗口因此比存档值小 20，内容区大小保持一致。
-            var acrylic = Config.Preference.Background.AcrylicEnabled;
-            var margin = acrylic ? 20d : 0d;
-            Height = Math.Max(MinHeight, States.UI.WindowHeight - margin);
-            Width = Math.Max(MinWidth, States.UI.WindowWidth - margin);
-            // 立即套用布局（去掉或保留四周 10px 边距、隐藏或恢复外阴影），材质本身等句柄就绪后再上
-            SetAcrylicLayout(acrylic, false, true);
+            // 保留旧版尺寸存档的含义（含两侧各 10 DIP 的旧阴影区）。
+            Height = Math.Max(MinHeight, States.UI.WindowHeight - LegacyFrameInset);
+            Width = Math.Max(MinWidth, States.UI.WindowWidth - LegacyFrameInset);
         }
         catch (Exception ex) // 修复 #2019
         {
@@ -156,8 +150,7 @@ public partial class FormMain
         // 加载窗口
 
         ThemeManager.ThemeRefresh();
-        // WPF 首次呈现窗口时会把 SetWindowCompositionAttribute 设置的亚克力重置掉，必须在 Loaded 之后再套一次
-        RefreshAcrylicMaterial();
+        ScheduleAcrylicReapply();
         ModSetup.ApplyAll();
         Lifecycle.CurrentApplication.Resources["BlurSamplingRate"] = Config.Preference.Blur.SamplingRate * 0.01d;
         Lifecycle.CurrentApplication.Resources["BlurType"] = Config.Preference.Blur.KernelType;
@@ -183,14 +176,8 @@ public partial class FormMain
         ModAnimation.AniStart(new[]
         {
             ModAnimation.AaCode(() => ModAnimation.AniControlEnabled -= 1, 50),
-            ModAnimation.AaOpacity(this, Config.Preference.Theme.WindowOpacity / 1000d + 0.4d, 250, 100),
-            ModAnimation.AaDouble(i => TransformPos.Y += (double)i, -TransformPos.Y, 600,
-                100, new ModAnimation.AniEaseOutBack(ModAnimation.AniEasePower.Weak)),
-            ModAnimation.AaDouble(i => TransformRotate.Angle += (double)i,
-                -TransformRotate.Angle, 500, 100, new ModAnimation.AniEaseOutBack(ModAnimation.AniEasePower.Weak)),
             ModAnimation.AaCode(() =>
             {
-                RenderTransform = null;
                 isWindowLoadFinished = true;
                 ModBase.Log(
                     $"[System] DPI：{ModBase.dpi}，系统版本：{Environment.OSVersion.VersionString}，PCL 位置：{Basics.ExecutablePath}");
@@ -329,7 +316,7 @@ public partial class FormMain
         const int HTBOTTOMRIGHT = 17;
 
         // WPF 尺寸的 offset
-        const int offsetWpf = 6;
+        const int offsetWpf = 0;
         const int hitWidthWpf = 5;
 
         // 过滤非 WM_NCHITTEST 事件
@@ -423,128 +410,100 @@ public partial class FormMain
             source.AddHook(_SizeWndProc);
         }
 
-        // 设置 DWM 窗口框架
-        try
-        {
-            WindowInterop.ExtendFrameIntoClientArea(hwnd, -1);
-        }
-        catch (Exception ex)
-        {
-            LogWrapper.Error("DWM 窗口框架应用失败: " + ex.Message);
-        }
-
-        // 透明亚克力材质需要窗口句柄就绪后才能应用（启动时尺寸已按内容尺寸算好，不再二次缩放）
-        if (Config.Preference.Background.AcrylicEnabled)
-            ApplyAcrylicBackdrop(true, false);
+        // 边框色保持系统默认：改成 DWMWA_COLOR_NONE 时 Windows 11 会在顶/底边画出几条白色亮线
+        WindowInterop.SetWindowCornerPreference(hwnd, WindowInterop.WindowCornerPreference.Round);
     }
 
-    /// <summary>
-    /// 应用或取消 Windows 亚克力背景材质。<br/>
-    /// Windows 11 22H2+ 用系统背景（DWMWA_SYSTEMBACKDROP_TYPE），更早的系统退回
-    /// SetWindowCompositionAttribute 的亚克力模糊。<br/>
-    /// </summary>
-    /// <returns>是否真正启用了材质（取消时恒为 false）。</returns>
-    /// <summary>
-    /// 当前是否处于亚克力布局（无外阴影边距、内容铺满整个窗口）。
-    /// </summary>
-    private bool _acrylicLayout;
+    private const double LegacyFrameInset = 20d;
+    private bool _acrylicActive;
+    private bool _updatingBackdrop;
+    private DispatcherTimer? _acrylicReapplyTimer;
 
-    public bool ApplyAcrylicBackdrop(bool enabled) => ApplyAcrylicBackdrop(enabled, true);
-
-    /// <summary>
-    /// 亚克力开启时重新套用材质（窗口显示后、尺寸变化、重新激活时 WPF 都会重置 accent）。
-    /// </summary>
-    private void RefreshAcrylicMaterial()
+    internal void RefreshWindowOpacity()
     {
-        if (_acrylicLayout && Config.Preference.Background.AcrylicEnabled)
-            ApplyAcrylicBackdrop(true, false);
+        // 玻璃透光由底材决定，不把文字、控件和原生底材分别淡化。
+        Opacity = _acrylicActive ? 1d : Math.Clamp(Config.Preference.Theme.WindowOpacity / 1000d + 0.4d, 0.4d, 1d);
     }
 
-    private System.Windows.Threading.DispatcherTimer? _acrylicReapplyTimer;
-
-    /// <summary>
-    /// 延迟重套亚克力：WPF 在尺寸变化/渲染后会把 accent 重置掉，
-    /// 必须等这一轮渲染结束（约 80ms）再调用，否则还是会被覆盖回不透明。
-    /// </summary>
     private void ScheduleAcrylicReapply()
     {
-        if (!_acrylicLayout || !Config.Preference.Background.AcrylicEnabled) return;
+        if (_updatingBackdrop || !_acrylicActive || WindowState == WindowState.Minimized) return;
         if (_acrylicReapplyTimer is null)
         {
-            _acrylicReapplyTimer = new System.Windows.Threading.DispatcherTimer
+            _acrylicReapplyTimer = new DispatcherTimer(DispatcherPriority.ContextIdle)
             {
-                Interval = TimeSpan.FromMilliseconds(80)
+                Interval = TimeSpan.FromMilliseconds(120)
             };
             _acrylicReapplyTimer.Tick += (_, _) =>
             {
-                _acrylicReapplyTimer?.Stop();
-                RefreshAcrylicMaterial();
+                _acrylicReapplyTimer.Stop();
+                if (_acrylicActive && WindowState != WindowState.Minimized)
+                    ThemeManager.RefreshBackground();
             };
         }
         _acrylicReapplyTimer.Stop();
         _acrylicReapplyTimer.Start();
     }
 
-    private bool ApplyAcrylicBackdrop(bool enabled, bool resizeWindow)
+    internal bool ApplyAcrylicBackdrop(bool enabled)
     {
         var hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd == IntPtr.Zero) return false;
-        if (enabled)
+        if (hwnd == IntPtr.Zero || _updatingBackdrop || WindowState == WindowState.Minimized)
+            return _acrylicActive;
+
+        _updatingBackdrop = true;
+        try
         {
-            // 材质会铺满整个窗口矩形，必须先让 DWM 把窗口做成圆角，否则四角是直角
-            var rounded = WindowInterop.SetWindowCornerPreference(hwnd, WindowInterop.WindowCornerPreference.Round);
-            // 用 SetWindowCompositionAttribute 的亚克力：tint 的 alpha 能自己控制透明度。
-            // 系统的 DWMWA_SYSTEMBACKDROP_TYPE 在浅色模式下几乎不透明（一片灰白），达不到通透效果。
-            var tint = ThemeManager.IsDarkMode ? 0x4D16181Du : 0x33FBF7FFu;
-            var applied = WindowInterop.SetAcrylicBlurBehind(hwnd, true, tint);
-            if (!applied)
-                applied = WindowInterop.SetSystemBackdrop(hwnd, WindowInterop.SystemBackdropType.Acrylic, ThemeManager.IsDarkMode);
-            if (!applied)
+            var target = HwndSource.FromHwnd(hwnd)?.CompositionTarget;
+            WindowInterop.SetWindowCornerPreference(hwnd, WindowInterop.WindowCornerPreference.Round);
+            var applied = false;
+            if (enabled && target is not null)
             {
-                SetAcrylicLayout(false, resizeWindow, false);
-                return false;
+                // 原生模糊覆盖客户区，不延伸玻璃框架，以免 DWM 额外绘制边缘高光。
+                try
+                {
+                    WindowInterop.ExtendFrameIntoClientArea(hwnd, 0);
+                    target.BackgroundColor = Colors.Transparent;
+                    applied = WindowInterop.TrySetGlassBlur(hwnd, true);
+                }
+                catch (Win32Exception ex)
+                {
+                    LogWrapper.Warn("无法应用窗口亚克力材质：" + ex.Message);
+                }
             }
-            SetAcrylicLayout(true, resizeWindow, rounded);
-            RectForm.RadiusX = RectForm.RadiusY = rounded ? 8d : 16d;
-            return true;
+            if (applied)
+            {
+                _acrylicActive = true;
+                WindowInterop.SetWindowTransitionsDisabled(hwnd, true);
+            }
+            else
+            {
+                _acrylicReapplyTimer?.Stop();
+                // 先铺满应用的实色底，再撤掉系统玻璃，避免露出一圈空的渲染面。
+                if (ThemeManager.AppResources["ColorBrushBackground"] is SolidColorBrush surface)
+                {
+                    PanForm.Background = surface;
+                    if (target is not null) target.BackgroundColor = surface.Color;
+                }
+                WindowInterop.TrySetGlassBlur(hwnd, false);
+                try
+                {
+                    WindowInterop.ExtendFrameIntoClientArea(hwnd, 0);
+                }
+                catch (Win32Exception ex)
+                {
+                    LogWrapper.Warn("无法重置窗口玻璃区：" + ex.Message);
+                }
+                _acrylicActive = false;
+                WindowInterop.SetWindowTransitionsDisabled(hwnd, false);
+            }
+            RefreshWindowOpacity();
+            return _acrylicActive;
         }
-        WindowInterop.SetSystemBackdrop(hwnd, WindowInterop.SystemBackdropType.None, ThemeManager.IsDarkMode);
-        WindowInterop.SetAcrylicBlurBehind(hwnd, false);
-        WindowInterop.SetWindowCornerPreference(hwnd, WindowInterop.WindowCornerPreference.Default);
-        SetAcrylicLayout(false, resizeWindow, false);
-        return false;
-    }
-
-    /// <summary>
-    /// 切换亚克力布局：开启时去掉四周 10px 外阴影边距（材质铺满整个窗口），关闭时还原。<br/>
-    /// 窗口尺寸同步补偿 ±20，保证内容区大小不变（否则内容会向四周各涨出 10px）。
-    /// </summary>
-    private void SetAcrylicLayout(bool on, bool resizeWindow, bool dwmRounded)
-    {
-        if (_acrylicLayout == on) return;
-        _acrylicLayout = on;
-        if (resizeWindow && WindowState == WindowState.Normal)
+        finally
         {
-            var delta = on ? -20d : 20d;
-            Left += on ? 10d : -10d;
-            Top += on ? 10d : -10d;
-            Width = Math.Max(MinWidth, Width + delta);
-            Height = Math.Max(MinHeight, Height + delta);
+            _updatingBackdrop = false;
         }
-        PanBack.Margin = new Thickness(on ? 0d : 10d);
-        RectForm.RadiusX = RectForm.RadiusY = on ? (dwmRounded ? 8d : 16d) : 16d;
-        SetShadowDecorationVisibility(!on);
-    }
-
-    /// <summary>
-    /// 切换根 Grid 中那圈窗口外阴影装饰（矩形渐变条与四角径向渐变）的可见性。
-    /// </summary>
-    private void SetShadowDecorationVisibility(bool visible)
-    {
-        if (Content is not Panel panel) return;
-        foreach (var child in panel.Children)
-            if (child is System.Windows.Shapes.Rectangle rect)
-                rect.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // 关闭
@@ -588,7 +547,7 @@ public partial class FormMain
             VideoBack.Source = null;
             VideoBack.Close();
             IsHitTestVisible = false;
-            if (RenderTransform is null)
+            if (!_acrylicActive && RenderTransform is null)
             {
                 var transformPos = new TranslateTransform(0d, 0d);
                 var transformRotate = new RotateTransform(0d);
@@ -693,18 +652,14 @@ public partial class FormMain
     {
         // WPF 在窗口尺寸变化后会重置 composition accent，延迟到这一轮渲染结束再重新套用
         ScheduleAcrylicReapply();
-        if (isSizeSaveable)
+        if (isSizeSaveable && WindowState == WindowState.Normal)
         {
-            // 存档尺寸固定按"普通模式"（含四周 10px 外阴影边距）记录，切换材质时窗口尺寸来回一致
-            var margin = _acrylicLayout ? 20d : 0d;
-            States.UI.WindowHeight = Height + margin;
-            States.UI.WindowWidth = Width + margin;
+            States.UI.WindowHeight = Height + LegacyFrameInset;
+            States.UI.WindowWidth = Width + LegacyFrameInset;
         }
 
         if (PanBack is not null)
         {
-            RectForm.Rect = new Rect(0d, 0d, PanBack.ActualWidth, PanBack.ActualHeight);
-
             var formWidth = PanBack.ActualWidth + 0.001d;
             var formHeight = PanBack.ActualHeight + 0.001d;
 
@@ -1502,12 +1457,14 @@ public partial class FormMain
         {
             case WindowState.Minimized:
             {
+                _acrylicReapplyTimer?.Stop();
                 ModVideoBack.isMinimized = true;
                 ModVideoBack.VideoPause();
                 break;
             }
             case WindowState.Normal:
             {
+                ScheduleAcrylicReapply();
                 ModVideoBack.isMinimized = false;
                 ModVideoBack.VideoPlay();
                 break;
